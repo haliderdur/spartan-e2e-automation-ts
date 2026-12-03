@@ -50,3 +50,13 @@ End-to-end UI and API test automation framework for the Spartan application (`ht
 - Run in headed mode: `npm run test:headed`
 - Typecheck TypeScript: `npm run typecheck`
 - Open HTML report: `npm run report`
+- Check AUT warmup & OpenAPI contract parity: `npm run aut:check`
+
+## Agentic Test Automation Lifecycle (Antigravity CLI)
+
+This framework includes built-in **Antigravity CLI (`agy`)** rules, 6 specialized subagents, lifecycle skills, and an interactive architecture diagram to automate the test lifecycle from **Stage 1 (App Discovery)** through **Stage 7 (GitHub PR Creation)**:
+
+- **First-Time User Guide:** [usage.md](./usage.md)
+- **Orchestrator Skill:** [.agents/skills/test-automation-lifecycle/SKILL.md](./.agents/skills/test-automation-lifecycle/SKILL.md)
+- **Visual Architecture & Flowcharts:** [.agents/skills/test-automation-lifecycle/architecture.html](./.agents/skills/test-automation-lifecycle/architecture.html)
+- **Workspace Rules & Subagents:** [AGENTS.md](./AGENTS.md), `.agents/rules/`, `.agents/agents/`
