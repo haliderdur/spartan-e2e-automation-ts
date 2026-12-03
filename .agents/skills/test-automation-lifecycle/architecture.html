@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Test Automation Lifecycle Architecture — Spartan E2E + Antigravity CLI</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-elev: #121933;
+      --bg-card: #172040;
+      --bg-hover: #1e2a54;
+      --border: #2a396b;
+      --text: #eef2ff;
+      --muted: #a5b4dc;
+      --accent: #60a5fa;
+      --accent-2: #a78bfa;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --cyan: #22d3ee;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    body.light {
+      --bg: #f4f7fc;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-hover: #eef3ff;
+      --border: #d5e0f5;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --green: #059669;
+      --amber: #d97706;
+      --red: #dc2626;
+      --cyan: #0891b2;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: rgba(96, 165, 250, 0.14);
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(96, 165, 250, 0.25);
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 24px 72px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: linear-gradient(135deg, rgba(96,165,250,0.16), rgba(167,139,250,0.12));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+    .topbar h1 {
+      margin: 0 0 6px;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+    .topbar p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 780px;
+    }
+    .topbar-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    /* Summary KPI strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .kpi .label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .kpi .value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .kpi .sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Section cards */
+    .section {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+    .section-head span {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Interactive Flowchart + Inspector Layout */
+    .flow-layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) {
+      .flow-layout { grid-template-columns: 1fr; }
+    }
+
+    .svg-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      overflow-x: auto;
+    }
+    svg.flowchart {
+      width: 100%;
+      min-width: 660px;
+      height: auto;
+      display: block;
+    }
+    .node-group {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .node-group:hover .node-box {
+      stroke-width: 2.6;
+      filter: brightness(1.12);
+    }
+    .node-group.active .node-box {
+      stroke: var(--amber);
+      stroke-width: 3.2;
+    }
+    .node-title {
+      font-family: Inter, Segoe UI, sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      fill: #f8fafc;
+    }
+    .node-sub {
+      font-family: Inter, Segoe UI, sans-serif;
+      font-size: 11px;
+      fill: #cbd5e1;
+    }
+    .edge-label {
+      font-family: Inter, Segoe UI, sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      fill: var(--muted);
+    }
+
+    /* Inspector panel */
+    .inspector {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      position: sticky;
+      top: 16px;
+    }
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: rgba(96, 165, 250, 0.12);
+      color: var(--accent);
+    }
+    .pill.green { background: rgba(52, 211, 153, 0.14); color: var(--green); border-color: rgba(52, 211, 153, 0.35); }
+    .pill.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
+    .pill.red { background: rgba(248, 113, 113, 0.14); color: var(--red); border-color: rgba(248, 113, 113, 0.35); }
+    .pill.purple { background: rgba(167, 139, 250, 0.14); color: var(--accent-2); border-color: rgba(167, 139, 250, 0.35); }
+
+    .inspector h3 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+    }
+    .inspector p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+    .detail-block {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+    .detail-block h4 {
+      margin: 0 0 6px;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .detail-block ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.9rem;
+    }
+    .detail-block li { margin-bottom: 4px; }
+
+    /* Stage selector pills */
+    .stage-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stage-tab {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .stage-tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: rgba(96, 165, 250, 0.06);
+    }
+    tr:hover td { background: rgba(96, 165, 250, 0.04); }
+
+    /* Cards grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card p, .card li {
+      font-size: 0.89rem;
+      color: var(--muted);
+    }
+    .card ul { margin: 8px 0 0; padding-left: 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div>
+        <h1>Test Automation Lifecycle Architecture</h1>
+        <p>
+          Visual review blueprint for <code>spartan-e2e-automation-ts</code> orchestrated by the
+          <code>test-automation-lifecycle</code> skill across <strong>Stages 1–7</strong> (Discovery &rarr; Planning &rarr;
+          Authoring &rarr; Execution/Triage &rarr; Self-Healing &rarr; QA Review &rarr; GitHub PR Creation) via Antigravity CLI (<code>agy</code>).
+        </p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" id="themeToggle" type="button">Toggle Light / Dark</button>
+        <button class="btn primary" id="resetView" type="button">Reset Stage 1</button>
+      </div>
+    </header>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Orchestrator Skill</div>
+        <div class="value"><code>test-automation-lifecycle</code></div>
+        <div class="sub">Drives Stages 1–7 with hard gates &amp; circuit breakers</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Specialized Subagents</div>
+        <div class="value">6 Workspace Agents</div>
+        <div class="sub">Least-privilege tools under <code>.agents/agents/</code></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Stage Skills &amp; Rules</div>
+        <div class="value">7 Skills + 2 Rule Files</div>
+        <div class="sub"><code>AGENTS.md</code> + <code>.agents/rules/</code> + <code>.agents/skills/</code></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Self-Healing Guardrail</div>
+        <div class="value">Max 2 Cycles / Zero-Masking</div>
+        <div class="sub">Halts PR creation immediately on confirmed <code>AUT_BUG</code></div>
+      </div>
+    </section>
+
+    <!-- Primary Interactive Flowchart + Stage Inspector -->
+    <section class="section">
+      <div class="section-head">
+        <h2>1. End-to-End Lifecycle Flowchart &amp; Decision Gates</h2>
+        <span>Click any stage box or outcome node in the diagram (or tabs below) to inspect inputs, outputs, and guardrails.</span>
+      </div>
+
+      <div class="stage-tabs" id="stageTabs"></div>
+
+      <div class="flow-layout">
+        <div class="svg-wrap">
+          <svg class="flowchart" viewBox="0 0 740 820" xmlns="http://www.w3.org/2000/svg" aria-label="Test Automation Lifecycle Flowchart">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+              </marker>
+              <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+              </marker>
+              <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+              </marker>
+              <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171" />
+              </marker>
+            </defs>
+
+            <!-- Connectors -->
+            <line x1="250" y1="78" x2="250" y2="112" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+            <line x1="250" y1="184" x2="250" y2="218" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+            <line x1="250" y1="290" x2="250" y2="324" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+
+            <!-- Stage 4 to Stage 6 (ALL_PASSED) -->
+            <line x1="250" y1="396" x2="250" y2="518" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrow-green)" />
+            <text x="155" y="462" class="edge-label" fill="#34d399">ALL_PASSED</text>
+
+            <!-- Stage 4 to Stage 5 (HEALABLE_FAILURES) -->
+            <path d="M 410 360 L 560 360 L 560 410" fill="none" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arrow-amber)" />
+            <text x="424" y="350" class="edge-label" fill="#fbbf24">HEALABLE_FAILURES</text>
+
+            <!-- Stage 5 loop back to Stage 4 -->
+            <path d="M 560 486 L 560 505 L 430 505 L 430 378 L 412 378" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow-amber)" />
+            <text x="444" y="520" class="edge-label" fill="#fbbf24">Re-run Stage 4 (max 2)</text>
+
+            <!-- Stage 4 / Stage 5 to AUT_BUG Halt -->
+            <path d="M 90 360 L 36 360 L 36 620 L 42 620" fill="none" stroke="#f87171" stroke-width="2" marker-end="url(#arrow-red)" />
+            <text x="10" y="346" class="edge-label" fill="#f87171">AUT_BUG_BLOCKER</text>
+
+            <path d="M 655 448 L 698 448 L 698 620 L 665 620" fill="none" stroke="#f87171" stroke-width="2" marker-end="url(#arrow-red)" />
+            <text x="588" y="608" class="edge-label" fill="#f87171">CANNOT_HEAL / &gt;2 Cycles</text>
+
+            <!-- Stage 6 to Stage 7 (APPROVED) -->
+            <line x1="250" y1="592" x2="250" y2="660" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrow-green)" />
+            <text x="262" y="630" class="edge-label" fill="#34d399">APPROVED + User Confirm</text>
+
+            <!-- Stage 6 back to Stage 3 (CHANGES_REQUESTED) -->
+            <path d="M 410 555 L 452 555 L 452 254 L 412 254" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow)" />
+            <text x="460" y="305" class="edge-label">CHANGES_REQUESTED</text>
+
+            <!-- Stage 1 -->
+            <g class="node-group" data-stage="stage1">
+              <rect class="node-box" x="90" y="14" width="320" height="64" rx="12" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.8" />
+              <text x="250" y="38" text-anchor="middle" class="node-title">Stage 1: App &amp; Contract Discovery</text>
+              <text x="250" y="58" text-anchor="middle" class="node-sub">Coordinator + app-discovery (npm run aut:check)</text>
+            </g>
+
+            <!-- Stage 2 -->
+            <g class="node-group" data-stage="stage2">
+              <rect class="node-box" x="90" y="116" width="320" height="68" rx="12" fill="#312e81" stroke="#818cf8" stroke-width="1.8" />
+              <text x="250" y="142" text-anchor="middle" class="node-title">Stage 2: Test Planning &amp; Gap Analysis</text>
+              <text x="250" y="162" text-anchor="middle" class="node-sub">Subagent: test-planner | Skill: test-planning</text>
+            </g>
+
+            <!-- Stage 3 -->
+            <g class="node-group" data-stage="stage3">
+              <rect class="node-box" x="90" y="222" width="320" height="68" rx="12" fill="#1e40af" stroke="#38bdf8" stroke-width="1.8" />
+              <text x="250" y="248" text-anchor="middle" class="node-title">Stage 3: POM, Client &amp; Test Authoring</text>
+              <text x="250" y="268" text-anchor="middle" class="node-sub">Subagent: pom-and-test-author | npm run typecheck</text>
+            </g>
+
+            <!-- Stage 4 -->
+            <g class="node-group" data-stage="stage4">
+              <rect class="node-box" x="90" y="328" width="320" height="68" rx="12" fill="#0f766e" stroke="#2dd4bf" stroke-width="1.8" />
+              <text x="250" y="354" text-anchor="middle" class="node-title">Stage 4: Execution &amp; Failure Triage</text>
+              <text x="250" y="374" text-anchor="middle" class="node-sub">Subagent: test-runner-triager | Playwright + Traces</text>
+            </g>
+
+            <!-- Stage 5 -->
+            <g class="node-group" data-stage="stage5">
+              <rect class="node-box" x="465" y="414" width="190" height="72" rx="12" fill="#78350f" stroke="#fbbf24" stroke-width="1.8" />
+              <text x="560" y="440" text-anchor="middle" class="node-title">Stage 5: Self-Healing</text>
+              <text x="560" y="458" text-anchor="middle" class="node-sub">Subagent: test-healer</text>
+              <text x="560" y="473" text-anchor="middle" class="node-sub">POM/Data fix + retries=0</text>
+            </g>
+
+            <!-- Stage 6 -->
+            <g class="node-group" data-stage="stage6">
+              <rect class="node-box" x="90" y="522" width="320" height="70" rx="12" fill="#4c1d95" stroke="#a78bfa" stroke-width="1.8" />
+              <text x="250" y="548" text-anchor="middle" class="node-title">Stage 6: QA &amp; Diff Review Gate</text>
+              <text x="250" y="568" text-anchor="middle" class="node-sub">Subagent: qa-reviewer (Read-only Audit)</text>
+            </g>
+
+            <!-- Stage 7 -->
+            <g class="node-group" data-stage="stage7">
+              <rect class="node-box" x="90" y="664" width="320" height="72" rx="12" fill="#065f46" stroke="#34d399" stroke-width="1.8" />
+              <text x="250" y="690" text-anchor="middle" class="node-title">Stage 7: Branch, Commit, Push &amp; PR</text>
+              <text x="250" y="710" text-anchor="middle" class="node-sub">Subagent: pr-creator | gh pr create</text>
+            </g>
+
+            <!-- AUT Bug Halt Node -->
+            <g class="node-group" data-stage="autbug">
+              <rect class="node-box" x="45" y="600" width="618" height="44" rx="10" fill="#7f1d1d" stroke="#f87171" stroke-width="1.8" opacity="0.92" transform="translate(0, 152)" />
+              <text x="354" y="772" text-anchor="middle" class="node-title">Defect Halt: AUT_BUG_BLOCKER or Heal Limit Reached</text>
+              <text x="354" y="788" text-anchor="middle" class="node-sub">Preserve failing test &amp; trace in test-results/ — Do NOT weaken assertions or open green PR</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Stage Inspector -->
+        <aside class="inspector" id="inspector"></aside>
+      </div>
+    </section>
+
+    <!-- Data & Artifact Flow Diagram -->
+    <section class="section">
+      <div class="section-head">
+        <h2>2. Artifact &amp; State Flow Across Stages</h2>
+        <span>Shows how specifications, code, test evidence, and GitHub metadata pass cleanly between isolated subagent contexts.</span>
+      </div>
+      <div class="svg-wrap">
+        <svg class="flowchart" viewBox="0 0 980 210" xmlns="http://www.w3.org/2000/svg" aria-label="Artifact Data Flow">
+          <defs>
+            <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa" />
+            </marker>
+          </defs>
+
+          <line x1="150" y1="88" x2="180" y2="88" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrow2)" />
+          <line x1="312" y1="88" x2="342" y2="88" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrow2)" />
+          <line x1="474" y1="88" x2="504" y2="88" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrow2)" />
+          <line x1="636" y1="88" x2="666" y2="88" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrow2)" />
+          <line x1="798" y1="88" x2="828" y2="88" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrow2)" />
+
+          <g>
+            <rect x="16" y="42" width="134" height="92" rx="10" fill="#172040" stroke="#60a5fa" stroke-width="1.5" />
+            <text x="83" y="68" text-anchor="middle" class="node-title">AUT &amp; Specs</text>
+            <text x="83" y="88" text-anchor="middle" class="node-sub">/v3/api-docs</text>
+            <text x="83" y="104" text-anchor="middle" class="node-sub">HANDOFF.md</text>
+            <text x="83" y="120" text-anchor="middle" class="node-sub">AGENTS.md</text>
+          </g>
+
+          <g>
+            <rect x="182" y="42" width="130" height="92" rx="10" fill="#172040" stroke="#818cf8" stroke-width="1.5" />
+            <text x="247" y="68" text-anchor="middle" class="node-title">Test Matrix</text>
+            <text x="247" y="88" text-anchor="middle" class="node-sub">@api / @ui / @e2e</text>
+            <text x="247" y="104" text-anchor="middle" class="node-sub">POM Gaps</text>
+            <text x="247" y="120" text-anchor="middle" class="node-sub">Cleanup Plan</text>
+          </g>
+
+          <g>
+            <rect x="344" y="42" width="130" height="92" rx="10" fill="#172040" stroke="#38bdf8" stroke-width="1.5" />
+            <text x="409" y="68" text-anchor="middle" class="node-title">TS Implementation</text>
+            <text x="409" y="88" text-anchor="middle" class="node-sub">pages/*.page.ts</text>
+            <text x="409" y="104" text-anchor="middle" class="node-sub">tests/**/*.spec.ts</text>
+            <text x="409" y="120" text-anchor="middle" class="node-sub">npm run typecheck</text>
+          </g>
+
+          <g>
+            <rect x="506" y="42" width="130" height="92" rx="10" fill="#172040" stroke="#2dd4bf" stroke-width="1.5" />
+            <text x="571" y="68" text-anchor="middle" class="node-title">Run &amp; Triage</text>
+            <text x="571" y="88" text-anchor="middle" class="node-sub">Playwright Output</text>
+            <text x="571" y="104" text-anchor="middle" class="node-sub">test-results/</text>
+            <text x="571" y="120" text-anchor="middle" class="node-sub">Healed Diffs</text>
+          </g>
+
+          <g>
+            <rect x="668" y="42" width="130" height="92" rx="10" fill="#172040" stroke="#a78bfa" stroke-width="1.5" />
+            <text x="733" y="68" text-anchor="middle" class="node-title">QA Gate</text>
+            <text x="733" y="88" text-anchor="middle" class="node-sub">git diff Audit</text>
+            <text x="733" y="104" text-anchor="middle" class="node-sub">Conventions Check</text>
+            <text x="733" y="120" text-anchor="middle" class="node-sub">APPROVED Verdict</text>
+          </g>
+
+          <g>
+            <rect x="830" y="42" width="134" height="92" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="1.5" />
+            <text x="897" y="68" text-anchor="middle" class="node-title">GitHub PR</text>
+            <text x="897" y="88" text-anchor="middle" class="node-sub">Feature Branch</text>
+            <text x="897" y="104" text-anchor="middle" class="node-sub">git push origin</text>
+            <text x="897" y="120" text-anchor="middle" class="node-sub">gh pr create URL</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Subagent Roster & Permission Matrix -->
+    <section class="section">
+      <div class="section-head">
+        <h2>3. Subagent Roster &amp; Least-Privilege Permission Matrix</h2>
+        <span>Each agent in <code>.agents/agents/</code> receives only the tools required for its stage.</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Subagent</th>
+              <th>Stage</th>
+              <th>Allowed Tools</th>
+              <th>CLI Modes</th>
+              <th>Primary Skills</th>
+              <th>Core Guardrail</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>test-planner</code></td>
+              <td>Stage 2</td>
+              <td><code>read_file</code>, <code>run_command</code></td>
+              <td><code>mainAgent</code> + <code>subagent</code></td>
+              <td><code>app-discovery</code>, <code>test-planning</code></td>
+              <td>Read-only planning; never edits code</td>
+            </tr>
+            <tr>
+              <td><code>pom-and-test-author</code></td>
+              <td>Stage 3</td>
+              <td><code>read_file</code>, <code>write_file</code>, <code>edit_file</code>, <code>run_command</code></td>
+              <td><code>mainAgent</code> + <code>subagent</code></td>
+              <td><code>test-authoring</code></td>
+              <td>Must pass <code>npm run typecheck</code> &amp; enforce fixture cleanup</td>
+            </tr>
+            <tr>
+              <td><code>test-runner-triager</code></td>
+              <td>Stage 4</td>
+              <td><code>read_file</code>, <code>run_command</code></td>
+              <td><code>mainAgent</code> + <code>subagent</code></td>
+              <td><code>test-execution-and-triage</code></td>
+              <td>Warms Render first; classifies failures cleanly</td>
+            </tr>
+            <tr>
+              <td><code>test-healer</code></td>
+              <td>Stage 5</td>
+              <td><code>read_file</code>, <code>write_file</code>, <code>edit_file</code>, <code>run_command</code></td>
+              <td><code>mainAgent</code> + <code>subagent</code></td>
+              <td><code>self-healing</code></td>
+              <td>Refuses to weaken assertions on confirmed <code>AUT_BUG</code></td>
+            </tr>
+            <tr>
+              <td><code>qa-reviewer</code></td>
+              <td>Stage 6</td>
+              <td><code>read_file</code>, <code>run_command</code></td>
+              <td><code>subagent</code> only</td>
+              <td><code>test-automation-lifecycle</code></td>
+              <td>Independent diff &amp; test-evidence gatekeeper</td>
+            </tr>
+            <tr>
+              <td><code>pr-creator</code></td>
+              <td>Stage 7</td>
+              <td><code>read_file</code>, <code>run_command</code></td>
+              <td><code>mainAgent</code> + <code>subagent</code></td>
+              <td><code>pr-creation</code></td>
+              <td>Requires Stage 6 <code>APPROVED</code> + user confirmation before push/PR</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Spartan AUT Guardrails -->
+    <section class="section">
+      <div class="section-head">
+        <h2>4. Embedded Spartan AUT Guardrails (from HANDOFF.md)</h2>
+        <span>Preventing the most common Playwright &amp; API traps automatically via <code>AGENTS.md</code> and <code>.agents/rules/</code>.</span>
+      </div>
+      <div class="cards-grid">
+        <div class="card">
+          <h3>Gender Casing Translation</h3>
+          <p>API and list filter use Title Case (<code>Male</code> / <code>Female</code>), while Add/Edit <code>#genderSelect</code>, View <code>#gender</code>, and <code>#myTable</code> display UPPERCASE (<code>MALE</code> / <code>FEMALE</code>).</p>
+          <ul><li>Enforced via <code>toUiGender()</code> in Stage 3 &amp; Stage 6.</li></ul>
+        </div>
+        <div class="card">
+          <h3>Large DOM &amp; Strict Mode Traps</h3>
+          <p><code>/web/v2/spartans</code> renders 1,450+ rows without pagination, and Home has two headings.</p>
+          <ul>
+            <li>Always use ID-scoped selectors (<code>#view_spartan_{id}</code>).</li>
+            <li>Use <code>getByRole('heading', { name: 'Home', exact: true })</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Direct GET Delete &amp; Shared DB Hygiene</h3>
+          <p>Clicking delete triggers immediate navigation without confirmation modals.</p>
+          <ul>
+            <li>All test Spartans use <code>createdSpartan</code> or <code>cleanupSpartanIds</code>.</li>
+            <li>Never delete pre-existing rows.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Render Cold Start &amp; Error Format</h3>
+          <p>Idle Render instances sleep, and Spring <code>400</code> errors set <code>httpStatus: "BAD_REQUEST"</code>.</p>
+          <ul>
+            <li>Stage 1 &amp; Stage 4 warm <code>GET /api/v2/hello</code> first.</li>
+            <li>Stage 4 distinguishes cold-start flakes from real <code>AUT_BUG</code>s.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STAGES = {
+      stage1: {
+        badge: 'Stage 1 of 7',
+        badgeClass: '',
+        owner: 'Coordinator + app-discovery skill',
+        title: 'Stage 1: App & Contract Discovery',
+        summary: 'Warms up the Render-hosted Spartan instance and verifies live OpenAPI endpoints and DTO schemas against HANDOFF.md and types/spartan.types.ts.',
+        inputs: [
+          'User automation request or target feature',
+          'HANDOFF.md & types/spartan.types.ts',
+          'Live AUT BASE_URL from .env'
+        ],
+        outputs: [
+          'Warm Render confirmation (GET /api/v2/hello -> 200)',
+          'OpenAPI /v3/api-docs drift report (npm run aut:check)'
+        ],
+        gate: 'AUT reachable and live contract parity documented before planning tests.',
+        reviewNote: 'Check: Should Stage 1 also probe UI HTML routes if a UI change is requested, or is aut:check + HANDOFF.md sufficient?'
+      },
+      stage2: {
+        badge: 'Stage 2 of 7',
+        badgeClass: 'purple',
+        owner: 'Subagent: test-planner',
+        title: 'Stage 2: Test Planning & Coverage Gap Analysis',
+        summary: 'Read-only strategist audits existing @api, @ui, and @e2e tests and outputs a prioritized test matrix with test data and cleanup strategy.',
+        inputs: [
+          'Stage 1 contract discovery summary',
+          'Existing specs in tests/api/, tests/ui/, tests/e2e/',
+          'HANDOFF.md Section 6 coverage backlog'
+        ],
+        outputs: [
+          'Structured Test Plan Matrix (ID, Layer, Target File, Scenario, Expected, Cleanup)',
+          'List of new POM methods, API client helpers, or data factories needed'
+        ],
+        gate: 'Every mutable test case specifies createdSpartan or cleanupSpartanIds.',
+        reviewNote: 'Check: Do you want a manual pause after Stage 2 to approve the test matrix, or only when explicitly requested?'
+      },
+      stage3: {
+        badge: 'Stage 3 of 7',
+        badgeClass: '',
+        owner: 'Subagent: pom-and-test-author',
+        title: 'Stage 3: POM, Client & Test Authoring',
+        summary: 'Implements bottom-up TypeScript updates across types/, utilities/, pages/, fixtures/, and tests/ following playwright-conventions.md.',
+        inputs: [
+          'Stage 2 Test Plan Matrix',
+          'test-authoring skill & playwright-conventions.md'
+        ],
+        outputs: [
+          'Updated POMs / API helpers / test data factories',
+          'New or updated Playwright specs (@api / @ui / @e2e)',
+          'Passing npm run typecheck output'
+        ],
+        gate: 'npm run typecheck exits 0 with zero TypeScript errors.',
+        reviewNote: 'Check: For large cross-layer batches, orchestrator can run independent specs sequentially or via branch-isolated workflow.'
+      },
+      stage4: {
+        badge: 'Stage 4 of 7',
+        badgeClass: 'green',
+        owner: 'Subagent: test-runner-triager',
+        title: 'Stage 4: Test Execution & Failure Triage',
+        summary: 'Runs Playwright tests after warming up Render, inspects failure traces/screenshots in test-results/, and classifies every failure.',
+        inputs: [
+          'Compiled Stage 3 test suite',
+          'test-execution-and-triage skill'
+        ],
+        outputs: [
+          'Exact pass/fail/skip counts from Playwright',
+          'Verdict: ALL_PASSED, HEALABLE_FAILURES, or AUT_BUG_BLOCKER',
+          'Per-failure triage table with artifact paths'
+        ],
+        gate: 'ALL_PASSED routes to Stage 6; HEALABLE_FAILURES routes to Stage 5; AUT_BUG_BLOCKER halts PR flow.',
+        reviewNote: 'Check: Confirm the 5 failure classifications match your triage process.'
+      },
+      stage5: {
+        badge: 'Stage 5 of 7 (Conditional)',
+        badgeClass: 'amber',
+        owner: 'Subagent: test-healer',
+        title: 'Stage 5: Guardrailed Self-Healing Loop',
+        summary: 'Repairs LOCATOR_DRIFT, TEST_DATA_ISSUE, or intentional CONTRACT_DRIFT with minimal POM/test diffs and re-verifies with --retries=0.',
+        inputs: [
+          'Stage 4 Per-Failure Triage Table',
+          'self-healing skill & live DOM/API diagnostic checks'
+        ],
+        outputs: [
+          'Minimal fix in pages/, utilities/, or tests/',
+          'Re-verification via npm run typecheck + targeted --retries=0 pass',
+          'Or CANNOT_HEAL_AUT_BUG escalation'
+        ],
+        gate: 'Circuit breaker: maximum 2 Stage 5 -> Stage 4 heal cycles per lifecycle run.',
+        reviewNote: 'Check: Is max 2 heal cycles the right cap before escalating to human review?'
+      },
+      stage6: {
+        badge: 'Stage 6 of 7',
+        badgeClass: 'purple',
+        owner: 'Subagent: qa-reviewer',
+        title: 'Stage 6: QA & Diff Review Gate',
+        summary: 'Independent read-only audit of git diff, cleanup safety, locator standards, and post-edit test proof before any branch push or PR.',
+        inputs: [
+          'git diff across all modified files',
+          'Post-final-edit Stage 4 Playwright run summary'
+        ],
+        outputs: [
+          'Gate Verdict: APPROVED or CHANGES_REQUESTED',
+          'Blocking file:line findings (if any)'
+        ],
+        gate: 'Only APPROVED unlocks Stage 7. CHANGES_REQUESTED loops back to Stage 3.',
+        reviewNote: 'Check: qa-reviewer runs with mainAgent: false so it acts purely as an independent subagent gatekeeper.'
+      },
+      stage7: {
+        badge: 'Stage 7 of 7',
+        badgeClass: 'green',
+        owner: 'Subagent: pr-creator',
+        title: 'Stage 7: Feature Branch, Commit, Push & PR Creation',
+        summary: 'Creates a feature branch, commits verified changes (excluding .env and reports), pushes over HTTPS, and creates a structured GitHub PR.',
+        inputs: [
+          'Stage 6 APPROVED verdict',
+          'User push/PR confirmation (Safety Gate)',
+          'Stage 4 test pass metrics'
+        ],
+        outputs: [
+          'Dedicated branch (e.g., test/<topic-slug>)',
+          'Conventional commit SHA pushed to origin',
+          'GitHub Pull Request URL via gh pr create -R haliderdur/spartan-e2e-automation-ts'
+        ],
+        gate: 'User confirmation before git push / gh pr create unless explicitly pre-authorized.',
+        reviewNote: 'Check: Confirm you want the interactive user confirmation gate before pushing to GitHub.'
+      },
+      autbug: {
+        badge: 'Circuit Breaker / Halt Path',
+        badgeClass: 'red',
+        owner: 'test-runner-triager / test-healer',
+        title: 'AUT Bug Detected or Heal Cap Exceeded',
+        summary: 'Protects suite integrity by refusing to relax assertions or open a deceptive green PR when the target application has a real regression.',
+        inputs: [
+          'AUT_BUG_BLOCKER verdict from Stage 4 or CANNOT_HEAL_AUT_BUG from Stage 5',
+          'Failing spec, HTTP response / DOM evidence, and test-results/ trace'
+        ],
+        outputs: [
+          'Structured defect report for the user',
+          'Preserved failing reproduction test'
+        ],
+        gate: 'Stage 7 PR creation is blocked until the AUT defect is resolved or user decides next action.',
+        reviewNote: 'Zero-masking policy: failing tests caused by AUT regressions are valuable signals, not noise to patch away.'
+      }
+    };
+
+    const tabsEl = document.getElementById('stageTabs');
+    const inspectorEl = document.getElementById('inspector');
+    const nodes = Array.from(document.querySelectorAll('.node-group'));
+
+    const TAB_ORDER = [
+      ['stage1', '1. Discovery'],
+      ['stage2', '2. Plan'],
+      ['stage3', '3. Author'],
+      ['stage4', '4. Run & Triage'],
+      ['stage5', '5. Self-Heal'],
+      ['stage6', '6. QA Review'],
+      ['stage7', '7. PR Create'],
+      ['autbug', 'AUT Bug Halt']
+    ];
+
+    TAB_ORDER.forEach(([key, label]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stage-tab';
+      btn.dataset.stage = key;
+      btn.textContent = label;
+      btn.addEventListener('click', () => selectStage(key));
+      tabsEl.appendChild(btn);
+    });
+
+    nodes.forEach((node) => {
+      node.addEventListener('click', () => selectStage(node.dataset.stage));
+    });
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function selectStage(stageKey) {
+      const data = STAGES[stageKey] || STAGES.stage1;
+      nodes.forEach((n) => n.classList.toggle('active', n.dataset.stage === stageKey));
+      Array.from(tabsEl.children).forEach((t) => t.classList.toggle('active', t.dataset.stage === stageKey));
+
+      inspectorEl.innerHTML = `
+        <div class="pill-row">
+          <span class="pill ${data.badgeClass}">${escapeHtml(data.badge)}</span>
+          <span class="pill">${escapeHtml(data.owner)}</span>
+        </div>
+        <h3>${escapeHtml(data.title)}</h3>
+        <p>${escapeHtml(data.summary)}</p>
+        <div class="detail-block">
+          <h4>Inputs</h4>
+          <ul>${data.inputs.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>
+        </div>
+        <div class="detail-block">
+          <h4>Outputs / Artifacts</h4>
+          <ul>${data.outputs.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}</ul>
+        </div>
+        <div class="detail-block">
+          <h4>Stage Exit Gate</h4>
+          <p style="margin:0;color:var(--text);font-size:0.9rem;">${escapeHtml(data.gate)}</p>
+        </div>
+        <div class="detail-block">
+          <h4>Architecture Review Prompt</h4>
+          <p style="margin:0;color:var(--amber);font-size:0.88rem;">${escapeHtml(data.reviewNote)}</p>
+        </div>
+      `;
+    }
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      document.body.classList.toggle('light');
+    });
+    document.getElementById('resetView').addEventListener('click', () => selectStage('stage1'));
+
+    selectStage('stage1');
+  </script>
+</body>
+</html>

@@ -12,7 +12,8 @@
     "test:ui-mode": "playwright test --ui",
     "report": "playwright show-report",
     "typecheck": "tsc --noEmit",
-    "aut:check": "node scripts/check-aut-contract.mjs"
+    "aut:check": "node scripts/check-aut-contract.mjs",
+    "test:json": "playwright test --reporter=list,json"
   },
   "devDependencies": {
     "@faker-js/faker": "^9.6.0",

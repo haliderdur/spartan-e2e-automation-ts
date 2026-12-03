@@ -1,0 +1,11 @@
+{
+  "spartan-session-orientation": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node -e \"process.stdout.write(JSON.stringify({injectSteps:[{systemMessage:{systemMessage:'Spartan E2E Agentic Framework active. Follow AGENTS.md and .agents/rules/playwright-conventions.md. Use the test-automation-lifecycle skill for Stage 1-7 subagent orchestration.'}}]}))\"",
+        "timeout": 5
+      }
+    ]
+  }
+}
